@@ -1,12 +1,11 @@
 ---
-title:  "Building a Smart Food Inventory App with Palantir Foundry"
-date:   2025-01-31
+title: "Building a Smart Food Inventory App with Palantir Foundry"
+date: 2025-01-31
 category: software-engineering
 image: /assets/img/dorm-inventory/thumbnail.png
 ---
 
-I've recently accepted a position as a Software Engineering Intern at Palantir Technologies and made this project with [Build with AIP](https://build.palantir.com/). Palantir is offering a free developer tier for their Foundry and AIP products, letting developers learn the technology.
-
+I was interested in using Foundry and made this project with [Build with AIP](https://build.palantir.com/). Palantir is offering a free developer tier for their Foundry and AIP products, letting developers learn the technology.
 
 Personally, I've had to supplement my meal plan as a student with meals cooked in my dorm. With a kitchen in my room this year, I felt more ambitious in making meals, but with this came the trouble of having to deal with expiration dates, defrosting, and planning meals. I've trashed countless eggs after putting off making a meal with them for too long, my bacon has been waiting in the freezer for its time to shine, and I forgot about the lemons at the bottom of my fridge until they turned black. Using Foundry, I implemented a food inventory app that helps students manage their dorm food inventory, generate recipes, and minimize food waste.
 
@@ -15,17 +14,20 @@ This pipeline handles hundreds of food items and tons of metadata in millisecond
 ## The Problem
 
 As a student, managing food inventory can be challenging:
+
 - Buying food we already have.
 - Forgetting about perishables until they expire.
 - Struggling to create balanced meals with the ingredients on hand.
 
 I had a few key solutions in mind to solve these challenges:
+
 - **Automatically track purchases** via Target receipts.
 - **Monitor expiration dates** with alerts.
 - **Generate AI-powered recipes** using ingredients on hand.
 - **Reduce waste** by prioritizing soon-to-expire items.
 
 As a student at Penn State, I made the vast majority of my purchases at Target, and so I decided to implement my solution with the following:
+
 - **Target API:** To fetch receipt data and items by receipt.
 - **Python and Pandas:** To transform receipt data and create the dataset for import to Foundry.
 - **Palantir Foundry:** For building the data pipeline, managing ontologies, and creating the app's interface.
@@ -59,7 +61,7 @@ page_size: 10
 order_purchase_type: STORE
 pending_order: true
 shipt_status: true
-``` 
+```
 
 To adjust to this limitation, we use the `total_pages` value of the JSON object to tell how many pages to request and iterate the `page_number` parameter through the number of pages. I investigated the API further by opening the link to one of the orders.
 
@@ -75,6 +77,7 @@ To make these API requests through a program, we need to authorize access to the
 ```
 
 Inspecting the request headers in Chrome, we can try to mimic the original request to authorize our use of the API. One of the request headers is `x-api-key`, which we can add to the `curl` request as follows:
+
 ```
 >curl https://api.target.com/guest_order_aggregations/v1/order_history -H "x-api-key: <YOUR API KEY FROM DEV TOOLS>"
 {"message":"Unauthorized","errors":[{"resource":"Go-Proxy","field":"","reason":"[GSP] No authorization header, nor auth cookies found"},{"resource":"Go-Proxy","field":"","reason":"[ID2] token value missing or Authorization invalid"}]}
@@ -119,8 +122,8 @@ def fetch_all_receipts():
 
     while total_pages is None or current_page <= total_pages:
         print(f'Fetching page {current_page}...')
-        response = requests.get(API_URL + ORDER_HISTORY_ENDPOINT, 
-                                params={**PARAMS, 'page_number': current_page}, 
+        response = requests.get(API_URL + ORDER_HISTORY_ENDPOINT,
+                                params={**PARAMS, 'page_number': current_page},
                                 headers=HEADERS)
         response.raise_for_status()
         data = response.json()
@@ -192,19 +195,19 @@ def get_images(items):
     for index, item in items.iterrows():
         if type(item['item.images.base_url']) is str: # some items don't have image
             image_url = 'https:' + item['item.images.base_url'] + item['item.images.primary_image']
-            
+
             response = requests.get(image_url)
             response.raise_for_status()
 
-            
+
             image = Image.open(io.BytesIO(response.content))
 
-            
+
             with io.BytesIO() as png_output:
                 image.save(png_output, format='PNG')
                 png_data = png_output.getvalue()
 
-            
+
             base64_image = base64.b64encode(png_data).decode('utf-8')
             base64_images.append(f"data:image/png;base64,{base64_image}")
         else:
@@ -308,7 +311,7 @@ I strongly believe Foundry is a revolutionary product, and that I would never be
 
 ![Screenshot of Quiver, showing basic data analysis of grocery data](/assets/img/dorm-inventory/foundry-quiver.png)
 
-Although I made this app in the span of 3-4 days through on-and-off work, I would add several features to make it work best for me. Firstly, I had hoped to use vision models to be able to generate Item objects from grocery receipts but didn't do it in the time span of the project. Barcodes were another potential option, although this also was difficult to do with Foundry in its current state. 
+Although I made this app in the span of 3-4 days through on-and-off work, I would add several features to make it work best for me. Firstly, I had hoped to use vision models to be able to generate Item objects from grocery receipts but didn't do it in the time span of the project. Barcodes were another potential option, although this also was difficult to do with Foundry in its current state.
 
 Additionally, I would use the Ontology features embedded in AIP Logics to generate recipe objects that can be saved and used (to automatically remove items from inventory). I could integrate Fitbit data in the future to determine how my diet is affecting my health, and use that data alongside spending to build a budget-friendly grocery list using AIP. Other data, such as item expiry data, could be automatically implemented based on online databases, and alerts could be provided alongside recipes to avoid friction in manually entering these dates.
 
@@ -318,6 +321,4 @@ Additionally, I would use the Ontology features embedded in AIP Logics to genera
 
 Foundry is incredibly powerful, and this demo only scratches the surface of what is possible. Palantir's [demo of Foundry from 2022](https://www.youtube.com/watch?v=uF-GSj-Exms) showcases many more features that I didn't have the chance to use.
 
-Could this app cut food waste among students in half? I've noticed that it was much easier for me to figure out what to do with my food once I built this. But this would still be one of the less impactful things made with Foundry, as it is used by dozens of clients to automate decision making across the board.
-
-I'm excited to ship new features for Foundry during my internship at Palantir and hope that others find use out for powerful software.
+Could this app cut food waste among students in half? I've noticed that it was much easier for me to figure out what to do with my food once I built this. But this would still be one of the less impactful things made with Foundry, as it is used by dozens of clients to automate decisionmaking across the board.
